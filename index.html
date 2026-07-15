@@ -1,1 +1,2078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario y Ventas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --app-yellow: #59D156;
+            --app-dark: #202124;
+            --app-gray: #f2f2f2;
+            --app-bg: #ffffff;
+            --text-main: #1a1a1a;
+            --text-muted: #757575;
+            --radius-pill: 50px;
+            --radius-card: 20px;
+            --radius-btn: 16px;
+        }
+        
+        body { 
+            background-color: var(--app-bg); 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            color: var(--text-main);
+            overflow-x: hidden; 
+        }
 
+        /* ----- PANTALLA DE LOGIN ----- */
+        #loginOverlay {
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100vw; height: 100vh;
+            background-color: var(--app-gray); 
+            z-index: 9999;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%; max-width: 400px;
+            background: #fff; 
+            padding: 40px;
+            border-radius: var(--radius-card);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: 1px solid #eaeaea;
+        }
+        .d-none-role { display: none !important; }
+        /* ----------------------------- */
+        
+        .wrapper { display: flex; height: 100vh; }
+        
+        /* Sidebar Rediseñado */
+        .sidebar { 
+            width: 260px; 
+            background-color: var(--app-bg); 
+            border-right: 1px solid #eaeaea; 
+            transition: all 0.3s; 
+            display: flex; 
+            flex-direction: column; 
+            z-index: 1050; 
+            overflow-y: auto; 
+        }
+        
+        .sidebar .brand { 
+            height: 80px; 
+            min-height: 80px; 
+            display: flex; 
+            align-items: center; 
+            padding-left: 20px;
+            font-weight: 800; 
+            font-size: 1.4rem; 
+            color: var(--text-main); 
+            text-decoration: none; 
+            position: relative; 
+        }
+        
+        .sidebar .brand i {
+            background-color: var(--app-yellow);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+
+        .close-sidebar-btn { display: none; position: absolute; right: 20px; font-size: 1.2rem; cursor: pointer; color: var(--text-main); }
+        
+        .sidebar .nav-item { 
+            padding: 14px 20px; 
+            margin: 4px 16px;
+            border-radius: var(--radius-btn);
+            color: var(--text-muted); 
+            font-weight: 600;
+            cursor: pointer; 
+            transition: all 0.2s; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+        }
+        
+        .sidebar .nav-item:hover, .sidebar .nav-item.active { 
+            background-color: var(--app-yellow); 
+            color: var(--text-main); 
+        }
+        
+        .sidebar-submenu { background-color: transparent; }
+        
+        .nav-sub-item { 
+            padding: 10px 20px 10px 50px; 
+            color: var(--text-muted); 
+            cursor: pointer; 
+            font-size: 0.95rem; 
+            font-weight: 500;
+            transition: all 0.2s; 
+            display: flex; 
+            align-items: center; 
+            border-radius: var(--radius-btn);
+            margin: 2px 16px;
+        }
+        .nav-sub-item:hover {
+            background-color: var(--app-gray);
+            color: var(--text-main);
+        }
+
+        /* Contenido Principal y Navbar */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; width: 100%; }
+        
+        .top-navbar { 
+            height: 80px; 
+            background-color: var(--app-bg); 
+            display: flex; 
+            align-items: center; 
+            padding: 0 30px; 
+            color: var(--text-main); 
+            justify-content: space-between; 
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .search-pill {
+            background-color: var(--app-gray);
+            border-radius: var(--radius-pill);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            color: var(--text-muted);
+            font-weight: 500;
+            width: 300px;
+        }
+
+        .menu-toggle-btn { cursor: pointer; font-size: 1.5rem; display: none; }
+        
+        .view-section { display: none; padding: 30px; }
+        .view-section.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Tarjetas Estilo App */
+        .card-app {
+            background: #fff;
+            border-radius: var(--radius-card);
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card-app-yellow {
+            background-color: var(--app-yellow);
+            border-radius: var(--radius-card);
+            padding: 30px;
+            margin-bottom: 20px;
+            border: none;
+            color: var(--text-main);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Cajas de Estadísticas */
+        .stat-box { 
+            background: #fff; 
+            border-radius: var(--radius-btn); 
+            border: 1px solid #eaeaea;
+            padding: 20px; 
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .stat-box:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+        .stat-box i { font-size: 28px; color: var(--text-main); margin-bottom: 10px; display: block; }
+        .stat-box h3 { font-size: 24px; font-weight: 800; margin: 0; }
+        .stat-box p { margin: 5px 0 0 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+        
+        /* Botones personalizados */
+        .btn-app-primary {
+            background-color: var(--app-dark);
+            color: white;
+            border-radius: var(--radius-pill);
+            padding: 10px 24px;
+            font-weight: 600;
+            border: none;
+        }
+        .btn-app-primary:hover { background-color: #333; color: white; }
+
+        .btn-app-yellow {
+            background-color: var(--app-yellow);
+            color: var(--text-main);
+            border-radius: var(--radius-pill);
+            padding: 10px 24px;
+            font-weight: 700;
+            border: none;
+        }
+        .btn-app-yellow:hover { background-color: #e6d800; }
+
+        .btn-pill-toggle {
+            background-color: #5c626a; 
+            color: white;
+            border-radius: var(--radius-pill);
+            padding: 8px 20px;
+            font-weight: 600;
+            border: none;
+            margin-right: 10px;
+        }
+        .btn-pill-toggle.inactive {
+            background-color: var(--app-bg);
+            color: var(--text-main);
+            border: 1px solid #eaeaea;
+        }
+
+        /* Tablas rediseñadas */
+        .table { vertical-align: middle; }
+        .table thead th { 
+            background-color: var(--app-bg); 
+            color: var(--text-muted); 
+            border-bottom: 2px solid #eaeaea; 
+            font-weight: 600; 
+            padding-bottom: 15px;
+        }
+        .table tbody td { border-bottom: 1px solid #f5f5f5; padding: 15px 10px; }
+
+        .sidebar-overlay { display: none; position: fixed; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 1040; }
+        
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; height: 100%; left: -260px; }
+            .sidebar.show { left: 0; }
+            .sidebar.show ~ .sidebar-overlay { display: block; }
+            .menu-toggle-btn { display: block; }
+            .close-sidebar-btn { display: block; }
+            .search-pill { display: none; } 
+        }
+        /* Estilo para el GIF del Sidebar */
+        .sidebar-gif {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            margin-right: 10px;
+        }
+        
+        /* Estilos ajustados para el buscador */
+        .input-group-text { background-color: #fff; }
+        .form-control:focus { box-shadow: none; border-color: #dee2e6; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card text-center">
+        <div class="mb-2"></div>
+        <div class="d-flex justify-content-center align-items-center mb-4 text-dark fs-3 fw-bold">
+            <img src="https://github.com/inventariovic-lang/venta/blob/main/STK.gif?raw=true" alt="Logo animado" class="login-gif" style="width: 50%; height: 50%;">
+        </div>
+        <h5 class="fw-bold mb-4 text-muted">Acceso al Sistema</h5>
+        <form id="formLogin" onsubmit="procesarLogin(event)">
+            <div class="mb-3">
+                <input type="text" id="loginUser" class="form-control bg-light border-0 p-3 rounded-pill" placeholder="Usuario" autocomplete="off" required>
+            </div>
+            <div class="mb-4">
+                <input type="password" id="loginPass" class="form-control bg-light border-0 p-3 rounded-pill" placeholder="Contraseña" required>
+            </div>
+            <button type="submit" class="btn-app-yellow w-100 fs-5 mb-4 py-2">Ingresar</button>
+        </form>
+        <div class="text-muted small text-start bg-light p-3 rounded-4">
+            <p class="mb-1"><i class="fa fa-info-circle me-1"></i><strong>Acceso Valido requerido</strong></p>
+        </div>
+    </div>
+</div>
+
+<div class="wrapper">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="fa fa-shopping-bag"></i>
+            <a href="#" style="color: inherit; text-decoration: none;">VENTAS</a>
+            <i class="fa fa-times close-sidebar-btn" onclick="toggleMenu()"></i>
+        </div>
+        
+        <div class="mt-3"></div>
+
+        <div class="nav-item active admin-only" id="nav-inicio" onclick="switchView('inicio', this)">
+            <div><i class="fa fa-home me-3"></i> Inicio</div>
+        </div>
+
+        <div class="nav-item admin-only" data-bs-toggle="collapse" data-bs-target="#menu-almacen">
+            <div><i class="fa fa-box-open me-3"></i> Almacén</div>
+            <i class="fa fa-angle-down"></i>
+        </div>
+        <div class="collapse sidebar-submenu admin-only" id="menu-almacen">
+            <div class="nav-sub-item" onclick="switchView('productos', this)">Artículos</div>
+            <div class="nav-sub-item" onclick="switchView('categorias', this)">Categorías</div>
+        </div>
+
+        <div class="nav-item admin-only" onclick="switchView('clientes', this)">
+            <div><i class="fa fa-user-friends me-3"></i> Clientes</div>
+        </div>
+
+        <div class="nav-item" data-bs-toggle="collapse" data-bs-target="#menu-ventas">
+            <div><i class="fa fa-receipt me-3"></i> Ventas</div>
+            <i class="fa fa-angle-down"></i>
+        </div>
+        <div class="collapse sidebar-submenu show" id="menu-ventas">
+            <div class="nav-sub-item" id="nav-ventas-lista" onclick="switchView('ventas_lista', this)">Crear Venta</div>
+            <div class="nav-sub-item admin-only" onclick="switchView('administrar_ventas', this)">Administrar ventas</div>           
+            <div class="nav-sub-item admin-only" onclick="switchView('ventas_credito', this)">Ventas a Crédito</div>
+            <div class="nav-sub-item admin-only" onclick="switchView('reportes', this)">Reportes de Caja</div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <div class="d-flex align-items-center">
+                <i class="fa fa-bars menu-toggle-btn me-3" onclick="toggleMenu()"></i>
+            </div>
+            <div class="d-flex align-items-center fw-bold">
+                <div class="bg-light rounded-circle p-2 me-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa fa-user text-dark"></i>
+                </div>
+                <span id="nombreUsuarioActivo">Admin</span>
+                <button class="btn btn-sm btn-outline-danger ms-3 rounded-pill px-3" onclick="cerrarSesion()" title="Cerrar Sesión">
+                    <i class="fa fa-sign-out-alt"></i> Salir
+                </button>
+            </div>
+        </header>
+
+        <section id="view-inicio" class="view-section active">
+            <div class="d-flex mb-4">
+                <button class="btn-pill-toggle">Principal</button>
+            </div>
+
+            <div class="card-app" style="border-bottom: 4px solid var(--app-yellow);">
+                <p class="text-muted fw-bold mb-1">Ventas Totales</p>
+                <div class="d-flex align-items-baseline">
+                    <h1 class="fw-bold" style="font-size: 3rem; letter-spacing: -1px;" id="dash-ventas">$ 0.00</h1>
+                </div>
+                <p class="text-muted small mt-2">Ventas registradas en el sistema</p>
+            </div>
+
+            <div class="row g-3 mt-2">
+                <div class="col-6 col-md-3">
+                    <div class="stat-box">
+                        <i class="fa fa-users"></i>
+                        <h3 id="dash-clientes">0</h3>
+                        <p>Clientes</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-box">
+                        <i class="fa fa-tags"></i>
+                        <h3 id="contadorCategorias">0</h3>
+                        <p>Categorías</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-box">
+                        <i class="fa fa-box"></i>
+                        <h3 id="contadorProductos">0</h3>
+                        <p>Productos</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card-app-yellow h-100 d-flex flex-column justify-content-center m-0 p-3 text-center" style="cursor: pointer;" onclick="switchView('ventas_lista')">
+                        <h6 class="fw-bold text-uppercase mb-1" style="font-size: 0.8rem;"></h6>
+                        <p class="fw-bold mb-0">Crea una venta</p>
+                        <i class="fa fa-bolt mt-2" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4 mb-2">
+                <div class="col-12 col-md-8 mx-auto">
+                    <div class="card-app p-4 shadow-sm" style="background-color: var(--app-bg); border-radius: var(--radius-card);">
+                        <h6 class="fw-bold text-muted mb-3 text-center text-uppercase"><i class="fa fa-chart-bar text-success me-2"></i>Top 10 Productos Más Vendidos</h6>
+                        <div style="position: relative; height:250px; width:100%">
+                            <canvas id="graficaProductosVendidos"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-categorias" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="fw-bold"><i class="fa fa-tags text-success me-2"></i> Gestión de Categorías</h2>
+                <button class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCategoria">
+                    <i class="fa fa-plus me-2"></i> Nueva Categoría
+                </button>
+            </div>
+            
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="tablaCategorias">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 d-none">Nº</th>
+                                    <th>Nombre de la Categoría</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-ventas_credito" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                <h3 class="fw-bold"><i class="fa fa-hand-holding-dollar text-warning"></i> Cuentas por Cobrar</h3>
+                <div class="badge bg-danger rounded-pill p-3 mt-2 mt-md-0" id="total-pendiente-credito" style="font-size: 1.1rem; font-weight: 600;">
+                    Total Pendiente: $0.00
+                </div>
+            </div>
+
+            <div class="card-app">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="tablaVentasCredito">
+                        <thead>
+                            <tr><th class="d-none">#</th><th>Factura</th><th>Cliente</th><th>Total USD</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-clientes" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold">Directorio de Clientes</h3>
+                <button class="btn-app-primary" onclick="prepararModalNuevoCliente()"><i class="fa fa-plus"></i> Nuevo Cliente</button>
+            </div>
+            <div class="card-app">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tablaClientes">
+                        <thead><tr><th>#</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Dirección</th><th>Acciones</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-productos" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+                <h3 class="fw-bold m-0">Inventario de Artículos</h3>
+                
+                <div class="input-group flex-grow-1" style="max-width: 400px; border: 1px solid #eaeaea; border-radius: 50px; overflow: hidden;">
+                    <span class="input-group-text bg-white border-0 ps-4"><i class="fa fa-search text-muted"></i></span>
+                    <input type="text" id="buscadorInventario" class="form-control border-0 bg-white py-2 shadow-none" placeholder="Buscar por código o descripción..." onkeyup="filtrarInventario()">
+                </div>
+                <button class="btn-app-primary" onclick="prepararModalNuevo()"><i class="fa fa-plus"></i> Nuevo Artículo</button>
+            </div>
+
+            <div class="card-app">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tablaProductos">
+                        <thead><tr><th class="d-none">#</th><th>Código</th><th>Descripción</th><th>Categoría</th><th>Stock</th><th>Precio</th><th>Acciones</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-administrar_ventas" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                <h3 class="fw-bold"><i class="fa fa-history text-primary me-2"></i> Administrar Ventas</h3>
+                <div class="d-flex align-items-center mt-2 mt-md-0">
+                    <div class="me-3">
+                        <small class="text-muted d-block">Filtrar Mes</small>
+                        <input type="month" id="filtroMesReporte" class="form-control rounded-pill" onchange="filtrarHistorial('mes')" style="background-color: var(--app-gray); border: none; padding: 10px 20px; max-width: 173px;">
+                    </div>
+                    <div class="me-3">
+                        <small class="text-muted d-block">Filtrar Día</small>
+                        <input type="date" id="filtroFechaReporte" class="form-control rounded-pill" onchange="filtrarHistorial('dia')" style="background-color: var(--app-gray); border: none; padding: 10px 20px; max-width: 148px;">
+                    </div>
+                    <div class="badge bg-success rounded-pill p-3" id="total-diario" style="font-size: 1.1rem; min-width: 165px; margin-top: 20px;">
+                        Total: $0.00
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-app">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tablaHistorialVentas">
+                        <thead>
+                            <tr><th>#</th><th>Código</th><th>Cliente</th><th>Vendedor</th><th>Monto</th><th>Detalle</th><th>Fecha</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-ventas_lista" class="view-section">
+            <h3 class="fw-bold mb-4">Procesar Venta</h3>
+            <div class="row mt-3">
+                <div class="col-md-5">
+                    <div class="card-app">
+                        <form id="formCrearVenta">
+                            <div class="input-group mb-3">
+                                <span class="input-group-text bg-light border-0"><i class="fa fa-user"></i></span>
+                                <input type="text" id="vendedorActual" class="form-control border-0 bg-light" value="Administrador" readonly>
+                            </div>
+                            
+                            <div class="input-group mb-3">
+                                <span class="input-group-text bg-light border-0"><i class="fa fa-users"></i></span>
+                                <select id="selectCliente" class="form-select border-0 bg-light">
+                                    <option value="">Seleccione un cliente...</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group mb-3">
+                                <span class="input-group-text bg-light border-0"><i class="fa fa-credit-card"></i></span>
+                                <select class="form-select border-0 bg-light" id="selectMetodoPago">                                    
+                                    <option value="Crédito">Crédito</option>
+                                    <option value="Pago Móvil">Pago Móvil</option>
+                                    <option value="Punto de Venta">Punto de Venta</option>
+                                    <option value="Divisas">Divisas</option>
+ 				                    <option value="Efectivo Bolivares">Efectivo Bolívares</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group mb-4" style="cursor: pointer;">
+                                <span class="input-group-text bg-light border-0" title="Presiona F9 para cambiar la tasa rápidamente"><i class="fa fa-money-bill-trend-up"></i> Cambio Tasa (F9)</span>
+                                <input type="number" id="tasaDia" class="form-control border-0 bg-light" value="1" step="0.01" readonly style="cursor: pointer;">
+                            </div>
+                                                    
+                            <div class="table-responsive mb-4" style="min-height: 150px;">
+                                <table class="table table-sm table-borderless">
+                                    <thead class="text-muted border-bottom"><tr><th>Desc.</th><th>Cant.</th><th>Precio</th><th>Total</th><th></th></tr></thead>
+                                    <tbody id="tablaVentaDetalle"><tr><td colspan="5" class="text-center text-muted py-4">Sin productos seleccionados</td></tr></tbody>
+                                </table>
+                            </div>
+                            <button id="btnGuardarVenta" class="btn-app-yellow w-100 fs-5" type="submit">Guardar Venta</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="col-md-7">
+                    <div class="card-app">
+                        <h5 class="fw-bold mb-3">Catálogo de Productos</h5>
+                        
+                        <div class="input-group mb-4">
+                            <span class="input-group-text bg-light border-0 rounded-start-pill ps-4"><i class="fa fa-search text-muted"></i></span>
+                            <input type="text" id="buscadorProductos" class="form-control border-0 bg-light rounded-end-pill py-2" placeholder="Buscar por descripción..." onkeyup="filtrarBuscadorVentas()">
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="tablaVentaProductos">
+                                <thead>
+                                    <tr><th class="d-none">#</th><th class="d-none">Código</th><th>Descripción</th><th>Stock</th><th>Acción</th></tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-reportes" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                <h3 class="fw-bold"><i class="fa fa-chart-pie text-primary me-2"></i> Reportes de Caja</h3>
+                <div class="d-flex align-items-center mt-2 mt-md-0 gap-2">
+                    <input type="date" id="fechaReporteCaja" class="form-control rounded-pill" onchange="cargarReportes()" style="background-color: var(--app-gray); border: none; padding: 10px 20px;" title="Filtrar por fecha">
+                    <button class="btn btn-outline-secondary rounded-pill px-4" onclick="cargarReportes()">
+                        <i class="fa fa-sync-alt me-2"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-3" id="contenedor-reportes">
+                <div class="col-12 text-center mt-5">
+                    <h5 class="text-muted">Cargando reportes diarios...</h5>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<div class="modal fade" id="modalAgregar" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form id="formProducto" class="modal-content" style="border-radius: var(--radius-card); border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            <input type="hidden" id="form_action" value="addProducto">
+            
+            <div class="modal-header" style="background-color: var(--app-gray); border-radius: var(--radius-card) var(--radius-card) 0 0; border-bottom: none; padding: 1.5rem;">
+                <h5 class="modal-title fw-bold" id="modalTitle" style="color: var(--text-main);">
+                    <i class="fa-solid fa-box-open me-2" style="color: var(--app-yellow);"></i>Nuevo Artículo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="cod" class="form-label fw-semibold" style="color: var(--text-main);">Código</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                <i class="fa-solid fa-barcode" style="color: var(--text-muted);"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0" id="cod" placeholder="Ej. PROD-001" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0; background-color: #fcfcfc;" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="desc" class="form-label fw-semibold" style="color: var(--text-main);">Descripción</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                <i class="fa-solid fa-tag" style="color: var(--text-muted);"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0" id="desc" placeholder="Ej. Franela Deportiva" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0; background-color: #fcfcfc;" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="cate" class="form-label fw-semibold" style="color: var(--text-main);">Categoría</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                <i class="fa-solid fa-layer-group" style="color: var(--text-muted);"></i>
+                            </span>
+                            <select class="form-select border-start-0" id="cate" onchange="actualizarLabelStock()" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0; background-color: #fcfcfc;" required>
+                                <option value="General">General</option>
+                                </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="stock" id="lblStock" class="form-label fw-semibold" style="color: var(--text-main);">Stock (Unidades)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                <i class="fa-solid fa-cubes" style="color: var(--text-muted);"></i>
+                            </span>
+                            <input type="number" step="1" class="form-control border-start-0" id="stock" placeholder="0" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0; background-color: #fcfcfc;" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label for="precio" class="form-label fw-semibold" style="color: var(--text-main);">Precio de Venta ($)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                <i class="fa-solid fa-hand-holding-dollar" style="color: var(--text-muted);"></i>
+                            </span>
+                            <input type="number" step="0.01" min="0" class="form-control border-start-0" id="precio" placeholder="0.00" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0; background-color: #fcfcfc;" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top-0 px-4 pb-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light px-4 py-2" data-bs-dismiss="modal" style="border-radius: var(--radius-btn); font-weight: 500; color: var(--text-muted);">
+                    <i class="fa-solid fa-times me-2"></i>Cancelar
+                </button>
+                <button type="submit" id="btnGuardarProducto" class="btn px-4 py-2 shadow-sm" style="background-color: var(--app-yellow); color: var(--app-dark); border: none; border-radius: var(--radius-btn); font-weight: 600;">
+                    <i class="fa-solid fa-floppy-disk me-2"></i>Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="formCliente" class="modal-content" style="border-radius: var(--radius-card); border: none;">
+            <input type="hidden" id="cliente_action" value="addCliente">
+            <div class="modal-header border-0 pb-0">
+                <h4 id="modalClienteTitle" class="fw-bold px-2 pt-2">Nuevo Cliente</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4">
+                <div class="mb-3"><label class="text-muted small fw-bold">Nombre Completo</label><input type="text" id="cli_nombre" class="form-control bg-light border-0 p-2 rounded" required></div>
+                <div class="mb-3"><label class="text-muted small fw-bold">Documento / ID</label><input type="text" id="cli_doc" class="form-control bg-light border-0 p-2 rounded" required></div>
+                <div class="mb-3"><label class="text-muted small fw-bold">Teléfono</label><input type="text" id="cli_tel" class="form-control bg-light border-0 p-2 rounded"></div>
+                <div class="mb-3"><label class="text-muted small fw-bold">Dirección</label><input type="text" id="cli_dir" class="form-control bg-light border-0 p-2 rounded"></div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4">
+                <button type="submit" class="btn-app-primary w-100" id="btnGuardarCliente">Guardar Cliente</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalDetalleFactura" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: var(--radius-card); border: none;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h4 class="modal-title fw-bold">
+                    Detalle Factura <span id="detFacturaID" class="text-warning"></span>
+                </h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 pt-4">
+                <div class="bg-light p-3 rounded mb-4">
+                    <p class="mb-1 text-muted small"><strong>CLIENTE</strong></p>
+                    <p class="mb-3 fw-bold fs-5" id="detFacturaCliente"></p>
+                    
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="mb-1 text-muted small"><strong>FECHA</strong></p>
+                            <p class="mb-0 fw-bold" id="detFacturaFecha"></p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p class="mb-1 text-muted small"><strong>TOTAL USD</strong></p>
+                            <p class="mb-0 fw-bold text-success fs-5" id="detFacturaTotal"></p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted small fw-bold mb-2">PRODUCTOS ADQUIRIDOS</p>
+                <div id="detFacturaProductos" class="font-monospace text-dark" style="white-space: pre-wrap; font-size: 0.95em;">
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 mt-3">
+                <button type="button" class="btn-app-primary w-100" data-bs-dismiss="modal">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAccionesVenta" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: var(--radius-card); border: none;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h4 class="modal-title fw-bold">
+                    Gestión de Factura <span id="accFacturaID" class="text-primary"></span>
+                </h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 pt-4">
+                <div class="bg-light p-3 rounded mb-4">
+                    <p class="mb-1 text-muted small"><strong>CLIENTE</strong></p>
+                    <p class="mb-3 fw-bold fs-5" id="accFacturaCliente"></p>
+                    
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="mb-1 text-muted small"><strong>FECHA</strong></p>
+                            <p class="mb-0 fw-bold" id="accFacturaFecha"></p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p class="mb-1 text-muted small"><strong>TOTAL USD</strong></p>
+                            <p class="mb-0 fw-bold text-success fs-5" id="accFacturaTotal"></p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted small fw-bold mb-2">PRODUCTOS ADQUIRIDOS</p>
+                <div id="accFacturaProductos" class="font-monospace text-dark" style="white-space: pre-wrap; font-size: 0.95em;">
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 mt-3 d-flex justify-content-between flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-danger rounded-pill px-4" id="btnEliminarFactura"><i class="fa fa-trash"></i> Eliminar</button>
+                <button type="button" class="btn btn-outline-primary rounded-pill px-4" id="btnEditarFactura"><i class="fa fa-edit"></i> Editar</button>
+                <button type="button" class="btn btn-secondary rounded-pill px-4 flex-grow-1" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCategoria" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="fa fa-tag me-2"></i> Registrar Categoría</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCategoria">
+                    <div class="mb-3">
+                        <label class="form-label text-muted fw-semibold">Nombre de la Categoría</label>
+                        <input type="text" id="cat_nombre" class="form-control rounded-3 p-2" placeholder="Ej. Lácteos, Herramientas, Ropa..." required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold py-2">
+                        <i class="fa fa-save me-2"></i> Guardar Categoría
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modalArticulo" tabindex="-1" aria-labelledby="modalArticuloLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius: var(--radius-card); border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            
+            <div class="modal-header" style="background-color: var(--app-gray); border-radius: var(--radius-card) var(--radius-card) 0 0; border-bottom: none; padding: 1.5rem;">
+                <h5 class="modal-title fw-bold" id="modalArticuloLabel" style="color: var(--text-main);">
+                    <i class="fa-solid fa-box-open me-2" style="color: var(--app-yellow);"></i>Guardar Artículo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form id="formArticulo">
+                    <input type="hidden" id="articuloId">
+                    
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label for="articuloCodigo" class="form-label fw-semibold" style="color: var(--text-main);">Código</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-barcode" style="color: var(--text-muted);"></i>
+                                </span>
+                                <input type="text" class="form-control" id="articuloCodigo" placeholder="Ej. PROD-001" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="articuloNombre" class="form-label fw-semibold" style="color: var(--text-main);">Nombre o Descripción</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-tag" style="color: var(--text-muted);"></i>
+                                </span>
+                                <input type="text" class="form-control" id="articuloNombre" placeholder="Ej. Franela Deportiva" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="articuloCategoria" class="form-label fw-semibold" style="color: var(--text-main);">Categoría</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-layer-group" style="color: var(--text-muted);"></i>
+                                </span>
+                                <select class="form-select" id="articuloCategoria" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                                    <option value="">Seleccione una categoría...</option>
+                                    </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="articuloStock" class="form-label fw-semibold" style="color: var(--text-main);">Cantidad en Stock</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-cubes" style="color: var(--text-muted);"></i>
+                                </span>
+                                <input type="number" min="0" class="form-control" id="articuloStock" placeholder="0" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="articuloCosto" class="form-label fw-semibold" style="color: var(--text-main);">Precio de Compra ($)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-dollar-sign" style="color: var(--text-muted);"></i>
+                                </span>
+                                <input type="number" step="0.01" min="0" class="form-control" id="articuloCosto" placeholder="0.00" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="articuloPrecio" class="form-label fw-semibold" style="color: var(--text-main);">Precio de Venta ($)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white" style="border-radius: var(--radius-btn) 0 0 var(--radius-btn);">
+                                    <i class="fa-solid fa-hand-holding-dollar" style="color: var(--text-muted);"></i>
+                                </span>
+                                <input type="number" step="0.01" min="0" class="form-control" id="articuloPrecio" placeholder="0.00" style="border-radius: 0 var(--radius-btn) var(--radius-btn) 0;" required>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-top-0 px-4 pb-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light px-4 py-2" data-bs-dismiss="modal" style="border-radius: var(--radius-btn); font-weight: 500; color: var(--text-muted);">
+                    <i class="fa-solid fa-times me-2"></i>Cancelar
+                </button>
+                <button type="button" class="btn px-4 py-2 shadow-sm" onclick="guardarArticulo()" style="background-color: var(--app-yellow); color: var(--app-dark); border: none; border-radius: var(--radius-btn); font-weight: 600;">
+                    <i class="fa-solid fa-floppy-disk me-2"></i>Guardar
+                </button>
+            </div>
+            
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modalTasa" tabindex="-1" aria-labelledby="modalTasaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-card); overflow: hidden;">
+            
+            <div class="modal-header text-white" style="background-color: var(--app-dark); border-bottom: none; padding: 1.5rem;">
+                <h5 class="modal-title fw-bold mb-0 d-flex align-items-center" id="modalTasaLabel">
+                    <i class="fa-solid fa-money-bill-transfer me-3" style="color: var(--app-yellow); font-size: 1.5rem;"></i>
+                    Tasa de Cambio
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            
+            <div class="modal-body p-4" style="background-color: var(--app-bg);">
+                <p class="text-muted mb-4" style="font-size: 0.95rem;">
+                    Configura la tasa de cambio actual. Este valor actualizará automáticamente todos los precios del inventario y las ventas.
+                </p>
+                
+                <div class="mb-4">
+                    <label for="valorTasa" class="form-label fw-bold" style="color: var(--text-main);">Valor de la Tasa (Bs)</label>
+                    <div class="input-group input-group-lg shadow-sm" style="border-radius: var(--radius-btn); overflow: hidden;">
+                        <span class="input-group-text border-0 px-4" style="background-color: var(--app-gray);">
+                            <i class="fa-solid fa-coins text-warning"></i>
+                        </span>
+                        <input type="number" class="form-control border-0" id="valorTasa" step="0.01" min="0.01" placeholder="Ej. 36.50" style="background-color: var(--app-gray); box-shadow: none;">
+                        <span class="input-group-text border-0 text-muted fw-bold" style="background-color: var(--app-gray);">Bs/$</span>
+                    </div>
+                </div>
+
+                <div class="alert d-flex align-items-center border-0 mb-0" style="background-color: #f0f7ff; border-radius: 12px; color: #004085;" role="alert">
+                    <i class="fa-solid fa-circle-info me-3 fs-5"></i>
+                    <div>
+                        <small class="mb-0 fw-medium">Asegúrate de usar separador de decimales correcto y mantener el valor actualizado al día.</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer border-0 p-4 pt-0" style="background-color: var(--app-bg);">
+                <button type="button" class="btn fw-bold px-4 py-2" data-bs-dismiss="modal" style="border-radius: var(--radius-btn); color: var(--text-muted); background-color: var(--app-gray);">
+                    Cancelar
+                </button>
+                <button type="button" class="btn fw-bold px-4 py-2 text-dark" onclick="guardarTasaModal()" style="border-radius: var(--radius-btn); background-color: var(--app-yellow); box-shadow: 0 4px 12px rgba(89, 209, 86, 0.3); transition: all 0.3s ease;">
+                    <i class="fa-solid fa-floppy-disk me-2"></i>Guardar Tasa
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxYKPO-5T0LtQXngTbvqWUPWTh8QUPWlAcG19NEGdxee8OddsvcJ-d5OY9R9GLD2owb/exec';
+    
+    let carrito = [];
+    let totalVentaActual = 0; 
+    let productosCache = []; 
+    let clientesCache = [];
+    let ventasCache = []; 
+
+    /* ----- LÓGICA DE TASA DIARIA ----- */
+    document.addEventListener('DOMContentLoaded', () => {
+        const modalTasaEl = document.getElementById('modalTasa');
+        if (modalTasaEl) {
+            modalTasaEl.addEventListener('hidden.bs.modal', function () {
+                const hoy = new Date().toISOString().split('T')[0];
+                localStorage.setItem('tasa_dia_fecha', hoy);
+                if (!localStorage.getItem('tasa_dia_valor')) {
+                    localStorage.setItem('tasa_dia_valor', "1");
+                }
+            });
+        }
+    });
+
+    function solicitarTasaDelDia() {
+        const valorActual = localStorage.getItem('tasa_dia_valor') || "1";
+        const inputModal = document.getElementById('valorTasa');
+        if(inputModal) inputModal.value = valorActual;
+
+        let modalEl = document.getElementById('modalTasa');
+        let modal = bootstrap.Modal.getInstance(modalEl);
+        if (!modal) {
+            modal = new bootstrap.Modal(modalEl);
+        }
+        modal.show();
+
+        modalEl.addEventListener('shown.bs.modal', function () {
+            inputModal.focus();
+            inputModal.select();
+        }, { once: true });
+    }
+
+    function guardarTasaModal() {
+        const inputTasa = document.getElementById('valorTasa');
+        const nuevaTasa = parseFloat(inputTasa.value);
+
+        if (!isNaN(nuevaTasa) && nuevaTasa > 0) {
+            const hoy = new Date().toISOString().split('T')[0];
+            localStorage.setItem('tasa_dia_fecha', hoy);
+            localStorage.setItem('tasa_dia_valor', nuevaTasa.toFixed(2));
+
+            const inputTasaPrincipal = document.getElementById('tasaDia');
+            if(inputTasaPrincipal) inputTasaPrincipal.value = nuevaTasa.toFixed(2);
+
+            renderCarrito();
+
+            const modalInst = bootstrap.Modal.getInstance(document.getElementById('modalTasa'));
+            if(modalInst) modalInst.hide();
+        } else {
+            alert("Por favor, ingrese un valor válido y mayor a cero.");
+            inputTasa.focus();
+        }
+    }
+
+    function cargarTasaDiaria() {
+        const hoy = new Date().toISOString().split('T')[0];
+        const fechaGuardada = localStorage.getItem('tasa_dia_fecha');
+        const valorGuardado = localStorage.getItem('tasa_dia_valor');
+        const inputTasa = document.getElementById('tasaDia');
+
+        if (fechaGuardada === hoy && valorGuardado) {
+            inputTasa.value = valorGuardado;
+        } else if (valorGuardado) {
+            inputTasa.value = valorGuardado;
+        } else {
+            inputTasa.value = "1";
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'F9') {
+            e.preventDefault(); 
+            solicitarTasaDelDia();
+        }
+    });
+    /* ---------------------------------- */
+
+    /* ----- SISTEMA DE USUARIOS ----- */
+    const usuariosBD = {
+        'admin': { clave: 'v1ct18', rol: 'admin', nombre: 'Administrador' },
+        'ventas': { clave: 'ventas', rol: 'ventas', nombre: 'Vendedor' }
+    };
+
+    function procesarLogin(e) {
+        e.preventDefault();
+        const user = document.getElementById('loginUser').value.toLowerCase().trim();
+        const pass = document.getElementById('loginPass').value;
+        
+        if (usuariosBD[user] && usuariosBD[user].clave === pass) {
+            iniciarSesion(usuariosBD[user]);
+        } else {
+            alert("Usuario o contraseña incorrectos.");
+        }
+    }
+
+    function iniciarSesion(usuario) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('nombreUsuarioActivo').innerText = usuario.nombre;
+        document.getElementById('vendedorActual').value = usuario.nombre;
+
+        const hoy = new Date().toISOString().split('T')[0];
+        const fechaGuardada = localStorage.getItem('tasa_dia_fecha');
+        if (fechaGuardada !== hoy) {
+            solicitarTasaDelDia();
+        } else {
+            const valorGuardado = localStorage.getItem('tasa_dia_valor');
+            if(valorGuardado) document.getElementById('tasaDia').value = valorGuardado;
+        }
+
+        if (usuario.rol === 'ventas') {
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.add('d-none-role'));
+            switchView('ventas_lista', document.getElementById('nav-ventas-lista'));
+        } else {
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('d-none-role'));
+            switchView('inicio', document.getElementById('nav-inicio'));
+        }
+    }
+
+    function cerrarSesion() {
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('formLogin').reset();
+        document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+    }
+    /* ------------------------------- */
+
+    function toggleMenu() { document.getElementById('sidebar').classList.toggle('show'); }
+
+    function switchView(viewId, element) {
+        document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        
+        document.querySelectorAll('.sidebar .nav-item, .sidebar .nav-sub-item').forEach(el => el.classList.remove('active'));
+        if(element) element.classList.add('active');
+        
+        if(viewId === 'productos' || viewId === 'ventas_lista') cargarProductos();
+        if(viewId === 'clientes' || viewId === 'ventas_lista') cargarClientes();
+        if(viewId === 'administrar_ventas') cargarHistorialVentas();
+        if(viewId === 'ventas_credito') cargarVentasCredito(); 
+        if(viewId === 'reportes') cargarReportes(); 
+        if(viewId === 'categorias') cargarCategorias(); 
+    }
+
+    function actualizarLabelStock() {
+        const val = (document.getElementById('cate').value || '').toLowerCase();
+        const lbl = document.getElementById('lblStock');
+        const inputStock = document.getElementById('stock');
+        
+        if (val.includes('charcuteria') || val.includes('charcutería') || val.includes('verdura')) {
+            lbl.innerText = 'Stock (Kg)';
+            inputStock.setAttribute('step', '0.001');
+            inputStock.placeholder = 'Ej. 1.500';
+        } else {
+            lbl.innerText = 'Stock (Unidades)';
+            inputStock.setAttribute('step', '1');
+            inputStock.placeholder = 'Ej. 10';
+        }
+    }
+
+    async function cargarDashboard() {
+        try {
+            const res = await fetch(`${API_URL}?action=getDashboardData&_=${new Date().getTime()}`);
+            const data = await res.json();
+            document.getElementById('dash-ventas').innerText = '$ ' + data.totalVentas.toFixed(2);
+            if (data.totalClientes !== undefined) {
+                document.getElementById('dash-clientes').innerText = data.totalClientes;
+            }
+        } catch (e) { console.log("Error cargando dashboard", e); }
+    }
+
+    async function cargarClientes() {
+        const tbody = document.querySelector('#tablaClientes tbody');
+        const selectVenta = document.getElementById('selectCliente');
+        const dashClientes = document.getElementById('dash-clientes');
+        
+        try {
+            const res = await fetch(`${API_URL}?action=getClientes&_=${new Date().getTime()}`);
+            const clientes = await res.json();
+            clientesCache = clientes;
+
+            if(dashClientes) dashClientes.innerText = clientes.length || 0;
+
+            if(tbody) {
+                tbody.innerHTML = '';
+                clientes.forEach((c, i) => {
+                    tbody.innerHTML += `<tr><td>${i+1}</td><td class="fw-bold">${c.Nombre}</td><td>${c.Documento}</td><td>${c.Telefono}</td><td>${c.Direccion}</td><td><button class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="prepararEdicionCliente(${i})"><i class="fa fa-pencil"></i></button></td></tr>`;
+                });
+            }
+
+            const opciones = '<option selected disabled value="">Seleccionar cliente</option>' + 
+                clientes.map(c => `<option value="${c.Nombre}">${c.Nombre} (${c.Documento})</option>`).join('');
+
+            if(selectVenta) selectVenta.innerHTML = opciones;
+            
+        } catch (e) { 
+            console.error("Error cargando clientes:", e);
+        }
+    }
+
+    function prepararModalNuevoCliente() {
+        document.getElementById('formCliente').reset();
+        document.getElementById('cliente_action').value = 'addCliente';
+        document.getElementById('modalClienteTitle').innerText = 'Nuevo Cliente';
+        new bootstrap.Modal(document.getElementById('modalCliente')).show();
+    }
+
+    async function cargarHistorialVentas() {
+        const tbody = document.querySelector('#tablaHistorialVentas tbody');
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Cargando historial de ventas...</td></tr>';
+        
+        try {
+            const res = await fetch(`${API_URL}?action=getVentas&_=${new Date().getTime()}`);
+            ventasCache = await res.json(); 
+            
+            const inputFecha = document.getElementById('filtroFechaReporte');
+            const inputMes = document.getElementById('filtroMesReporte');
+            
+            if (!inputFecha.value && !inputMes.value) {
+                const hoy = new Date();
+                const offset = hoy.getTimezoneOffset() * 60000;
+                const fechaLocal = new Date(hoy.getTime() - offset).toISOString().split('T')[0];
+                inputFecha.value = fechaLocal;
+                filtrarHistorial('dia');
+            } else if (inputMes.value) {
+                filtrarHistorial('mes');
+            } else {
+                filtrarHistorial('dia');
+            }
+            
+            generarGraficaMasVendidos(ventasCache);
+            
+        } catch (e) { 
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Error al conectar con la base de datos</td></tr>'; 
+        }
+    }
+
+    function filtrarHistorial(tipo) {
+        const tbody = document.querySelector('#tablaHistorialVentas tbody');
+        let ventasFiltradas = ventasCache;
+        let totalSuma = 0;
+        let textoEtiqueta = "Total: ";
+
+        if (tipo === 'dia') {
+            document.getElementById('filtroMesReporte').value = ''; 
+            const fechaSeleccionada = document.getElementById('filtroFechaReporte').value;
+            if (fechaSeleccionada) {
+                const [year, month, day] = fechaSeleccionada.split('-');
+                
+                ventasFiltradas = ventasCache.filter(v => {
+                    if (!v.Fecha) return false;
+                    const fStr = v.Fecha.toString().trim();
+                    if (fStr.startsWith(`${year}-${month}-${day}`)) return true;
+                    
+                    const fechaPart = fStr.split(' ')[0]; 
+                    const partes = fechaPart.split('/');
+                    if (partes.length === 3) {
+                        const d = partes[0].padStart(2, '0');
+                        const m = partes[1].padStart(2, '0');
+                        const y = partes[2];
+                        return (d === day && m === month && y === year);
+                    }
+                    return false;
+                });
+            }
+            textoEtiqueta = "Total Día: ";
+        } else if (tipo === 'mes') {
+            document.getElementById('filtroFechaReporte').value = ''; 
+            const mesSeleccionado = document.getElementById('filtroMesReporte').value; 
+            if (mesSeleccionado) {
+                const [year, month] = mesSeleccionado.split('-');
+                
+                ventasFiltradas = ventasCache.filter(v => {
+                    if (!v.Fecha) return false;
+                    const fStr = v.Fecha.toString().trim();
+                    if (fStr.startsWith(`${year}-${month}`)) return true;
+                    
+                    const fechaPart = fStr.split(' ')[0]; 
+                    const partes = fechaPart.split('/');
+                    if (partes.length === 3) {
+                        const m = partes[1].padStart(2, '0');
+                        const y = partes[2];
+                        return (m === month && y === year);
+                    }
+                    return false;
+                });
+            }
+            textoEtiqueta = "Total Mes: ";
+        }
+
+        tbody.innerHTML = '';
+        
+        if (ventasFiltradas.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No hay ventas registradas para el filtro seleccionado.</td></tr>';
+        } else {
+            ventasFiltradas.forEach((v, i) => {
+                const monto = parseFloat(v.Total) || 0;
+                totalSuma += monto;
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td class="fw-bold">${v.ID || '---'}</td>
+                        <td>${v.Cliente || 'Consumidor Final'}</td>
+                        <td>Administrador</td>
+                        <td class="fw-bold text-success">$${monto.toFixed(2)}</td> 
+                        <td style="font-size: 0.85rem;" class="text-muted">${v.Detalle || '---'}</td>
+                        <td>${v.Fecha || '---'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="abrirModalAccionesVenta('${v.ID}')" title="Acciones de Factura">
+                                <i class="fa fa-ticket"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        document.getElementById('total-diario').innerText = `${textoEtiqueta}$${totalSuma.toFixed(2)}`;
+    }
+
+    function abrirModalAccionesVenta(id) {
+        const v = ventasCache.find(venta => venta.ID === id);
+        if (!v) {
+            alert("No se encontró la información de esta factura.");
+            return;
+        }
+
+        document.getElementById('accFacturaID').innerText = v.ID;
+        document.getElementById('accFacturaCliente').innerText = v.Cliente;
+        document.getElementById('accFacturaFecha').innerText = v.Fecha;
+        document.getElementById('accFacturaTotal').innerText = '$' + (parseFloat(v.Total) || 0).toFixed(2);
+        document.getElementById('accFacturaProductos').innerText = v.Detalle || "No hay productos registrados";
+        
+        document.getElementById('btnEliminarFactura').onclick = () => eliminarFactura(v.ID);
+        document.getElementById('btnEditarFactura').onclick = () => editarFactura(v.ID);
+        
+        const myModal = new bootstrap.Modal(document.getElementById('modalAccionesVenta'));
+        myModal.show();
+    }
+
+    async function eliminarFactura(id) {
+        if (!confirm(`¿Estás seguro de que deseas ELIMINAR permanentemente la factura ${id}? Esta acción no se puede deshacer.`)) return;
+        
+        try {
+            await fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({ action: 'deleteVenta', id: id })
+            });
+            alert(`Petición para eliminar la factura ${id} enviada exitosamente.`);
+            bootstrap.Modal.getInstance(document.getElementById('modalAccionesVenta')).hide();
+            cargarHistorialVentas(); 
+            cargarDashboard(); 
+        } catch (error) {
+            alert("Error al intentar comunicarse con el servidor para eliminar la factura.");
+        }
+    }
+
+    function editarFactura(id) {
+        alert(`La función para modificar/editar la factura ${id} está en desarrollo.`);
+    }
+
+   async function cargarProductos() {
+        const tbodyStock = document.querySelector('#tablaProductos tbody');
+        const tbodyVentas = document.querySelector('#tablaVentaProductos tbody');
+        if(tbodyStock) tbodyStock.innerHTML = '<tr><td colspan="7" class="text-center py-4">Cargando...</td></tr>';
+        
+        try {
+            const res = await fetch(`${API_URL}?action=getProductos&_=${new Date().getTime()}`);
+            let productos = await res.json();
+            
+            productos.sort((a, b) => parseFloat(a.Stock) - parseFloat(b.Stock));
+            productosCache = productos; 
+            
+            const contadorProductos = document.getElementById('contadorProductos');
+            if(contadorProductos) {
+                contadorProductos.innerText = productos.length || 0;
+            }
+            
+            if(tbodyStock) {
+                tbodyStock.innerHTML = '';
+                productos.forEach((p, i) => {
+                    const precioFormateado = p.Precio ? parseFloat(p.Precio).toFixed(2) : "0.00";
+                    const categoriaProd = p.Categoria || p.Categoría || p.categoria || p.categoría || '---';
+                    const catStr = categoriaProd.toLowerCase();
+                    const isPesable = catStr.includes('charcuteria') || catStr.includes('charcutería') || catStr.includes('verdura');
+                    
+                    const stockFormat = parseFloat(p.Stock) % 1 !== 0 ? parseFloat(p.Stock).toFixed(3) : p.Stock;
+                    const stockText = isPesable ? `${stockFormat} Kg` : stockFormat;
+                    
+                    tbodyStock.innerHTML += `<tr>
+                        <td class="d-none">${i+1}</td>
+                        <td class="fw-bold text-muted">${p.Codigo}</td>
+                        <td class="fw-bold">${p.Descripcion}</td>
+                        <td>${categoriaProd}</td>
+                        <td><span class="badge rounded-pill ${p.Stock <= 10 ? 'bg-danger' : 'bg-success'} px-3">${stockText}</span></td>
+                        <td class="fw-bold text-success">$${precioFormateado}</td>
+                        <td><button class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="prepararEdicion(${i})"><i class="fa fa-pencil"></i></button></td>
+                    </tr>`;
+                });
+            }
+            
+            if(tbodyVentas) {
+                tbodyVentas.innerHTML = '';
+                productos.forEach((p, i) => {
+                    const categoriaProd = p.Categoria || p.Categoría || p.categoria || p.categoría || '';
+                    const catStr = categoriaProd.toLowerCase();
+                    const isPesable = catStr.includes('charcuteria') || catStr.includes('charcutería') || catStr.includes('verdura');
+                    
+                    const stockFormat = parseFloat(p.Stock) % 1 !== 0 ? parseFloat(p.Stock).toFixed(3) : p.Stock;
+                    const stockText = isPesable ? `${stockFormat} Kg` : stockFormat;
+                    
+                    const safeCat = categoriaProd.replace(/'/g, "\\'"); 
+                    
+                    let btn = `<button type="button" class="btn btn-dark btn-sm rounded-pill px-3" onclick="agregarAlCarrito('${p.Codigo}', 			    '${p.Descripcion}', ${p.Precio}, ${p.Stock}, '${safeCat}')">Agregar</button>`;
+                    
+                    tbodyVentas.innerHTML += `<tr>
+                        <td class="d-none">${i+1}</td>
+                        <td class="text-muted small d-none">${p.Codigo}</td>
+                        <td class="fw-bold">${p.Descripcion}</td>
+                        <td><span class="badge rounded-pill ${p.Stock <= 5 ? 'bg-danger' : 'bg-success'}">${stockText}</span></td>
+                        <td>${btn}</td>
+                    </tr>`;
+                });
+            }
+        } catch (e) {
+            console.error("Error al cargar productos:", e);
+        }
+    }
+
+    function agregarAlCarrito(cod, desc, precio, stockMax, categoria = '') {
+    
+    let esPesable = false;
+    let catStr = categoria.toLowerCase();
+    if(catStr.includes('charcuteria') || catStr.includes('charcutería') || catStr.includes('verdura')) {
+        esPesable = true;
+    }
+
+    let cantidadAAgregar = 1;
+
+    if (esPesable) {
+        let cantidadIngresada = prompt(`Ingrese el PESO EN GRAMOS para ${desc}\n(Ej. 500 para medio kilo, 1250 para 1 kilo y cuarto):`, "1000");
+        if (cantidadIngresada === null || cantidadIngresada.trim() === "") return; 
+        cantidadAAgregar = parseFloat(cantidadIngresada) / 1000;
+    } else {
+        let cantidadIngresada = prompt(`Ingrese la cantidad de UNIDADES para ${desc}:`, "1");
+        if (cantidadIngresada === null || cantidadIngresada.trim() === "") return;
+        cantidadAAgregar = parseInt(cantidadIngresada);
+    }
+    
+    if (isNaN(cantidadAAgregar) || cantidadAAgregar <= 0) {
+        alert("Por favor, ingrese una cantidad válida mayor a 0.");
+        return;
+    }
+
+    let item = carrito.find(i => i.codigo === cod);
+    
+    if (item) {
+        // Se suma la cantidad directamente sin validar contra stockMax
+        item.cantidad += cantidadAAgregar;
+    } else {
+        // Se agrega el producto directamente sin validar contra stockMax
+        carrito.push({ 
+            codigo: cod, 
+            descripcion: desc, 
+            precio: parseFloat(precio) || 0, 
+            cantidad: cantidadAAgregar, 
+            stockMax: stockMax,
+            esPesable: esPesable 
+        });
+    }
+    
+    renderCarrito();
+}
+
+    function renderCarrito() {
+        const tbody = document.getElementById('tablaVentaDetalle');
+        const tasa = parseFloat(document.getElementById('tasaDia').value) || 0;
+        if (carrito.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Sin productos seleccionados</td></tr>'; return; }
+        
+        tbody.innerHTML = '';
+        let totalGeneral = 0;
+        carrito.forEach(item => {
+            const totalFila = item.cantidad * item.precio;
+            totalGeneral += totalFila;
+            const precioMostrar = item.precio ? parseFloat(item.precio).toFixed(2) : "0.00";
+            
+            let displayCant;
+            if (item.esPesable) {
+                displayCant = `${(item.cantidad * 1000).toFixed(0)} g`;
+            } else {
+                displayCant = item.cantidad % 1 !== 0 ? item.cantidad.toFixed(3) : item.cantidad;
+            }
+
+            tbody.innerHTML += `<tr><td class="fw-bold"><small>${item.descripcion}</small></td><td>${displayCant}</td><td>$${precioMostrar}</td><td class="fw-bold text-success">$${totalFila.toFixed(2)}</td><td><button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="eliminarDelCarrito('${item.codigo}')"><i class="fa fa-times"></i></button></td></tr>`;
+        });
+        totalVentaActual = totalGeneral;
+        tbody.innerHTML += `<tr class="border-top"><td colspan="3" class="text-end text-muted small pt-3">TOTAL USD:</td><td colspan="2" class="pt-3 fs-5 fw-bold">$${totalGeneral.toFixed(2)}</td></tr>`;
+        tbody.innerHTML += `<tr><td colspan="3" class="text-end text-muted small pb-3">TOTAL BS:</td><td colspan="2" class="pb-3 fw-bold">${(totalGeneral * tasa).toFixed(2)}</td></tr>`;
+    }
+
+    function eliminarDelCarrito(cod) { carrito = carrito.filter(i => i.codigo !== cod); renderCarrito(); }
+
+    document.getElementById('formCliente').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnGuardarCliente');
+        btn.disabled = true; btn.innerText = 'Guardando...';
+        const data = {
+            action: document.getElementById('cliente_action').value,
+            nombre: document.getElementById('cli_nombre').value,
+            documento: document.getElementById('cli_doc').value,
+            telefono: document.getElementById('cli_tel').value,
+            direccion: document.getElementById('cli_dir').value
+        };
+        try {
+            await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) });
+            alert("Cliente guardado");
+            bootstrap.Modal.getInstance(document.getElementById('modalCliente')).show();
+            cargarClientes();
+        } catch (err) { alert("Error"); } finally { btn.disabled = false; btn.innerText = 'Guardar Cliente'; }
+    });
+
+    document.getElementById('formCrearVenta').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cli = document.getElementById('selectCliente').value;
+        const metodo = document.getElementById('selectMetodoPago').value;
+        const vendedorActivo = document.getElementById('vendedorActual').value;
+        
+        if (!cli || carrito.length === 0) { alert("Faltan datos (Cliente o Productos)"); return; }
+        
+        const btn = document.getElementById('btnGuardarVenta');
+        btn.innerHTML = 'Procesando...'; btn.disabled = true;
+
+        const detalleTexto = carrito.map(i => {
+            if (i.esPesable) {
+                return `${(i.cantidad * 1000).toFixed(0)}g ${i.descripcion}`;
+            } else {
+                const cant = i.cantidad % 1 !== 0 ? i.cantidad.toFixed(3) : i.cantidad;
+                return `${cant}x ${i.descripcion}`;
+            }
+        }).join(', ');
+
+        let maxNum = 0;
+        if (typeof ventasCache !== 'undefined' && ventasCache.length > 0) {
+            ventasCache.forEach(v => {
+                let idStr = String(v.ID || '');
+                let match = idStr.match(/\d+/);
+                if (match) {
+                    let num = parseInt(match[0], 10);
+                    if (num > maxNum) maxNum = num;
+                }
+            });
+        }
+        const proximoNumero = maxNum + 1;
+        const nuevoCorrelativo = 'FAC-' + String(proximoNumero).padStart(2, '0');
+
+        try {
+            await fetch(API_URL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                body: JSON.stringify({ 
+                    action: 'guardarVenta',
+                    id: nuevoCorrelativo,
+                    cliente: cli, 
+                    carrito: carrito, 
+                    total: totalVentaActual,
+                    detalle: detalleTexto,
+                    metodoPago: metodo,
+                    vendedor: vendedorActivo
+                }) 
+            });
+            alert(`¡Venta procesada exitosamente con el ID: ${nuevoCorrelativo}!`);
+            carrito = []; 
+            renderCarrito();
+            cargarProductos();
+            cargarDashboard();
+        } catch (error) { 
+            alert("Error al procesar la venta."); 
+        } finally { 
+            btn.innerHTML = 'Guardar Venta'; 
+            btn.disabled = false; 
+        }
+    });
+
+    function prepararModalNuevo() {
+        document.getElementById('formProducto').reset();
+        document.getElementById('form_action').value = 'addProducto';
+        document.getElementById('modalTitle').innerText = 'Nuevo Artículo';
+        
+        actualizarLabelStock(); 
+        
+        new bootstrap.Modal(document.getElementById('modalAgregar')).show();
+    }
+
+    function prepararEdicion(index) {
+        const p = productosCache[index];
+        document.getElementById('form_action').value = 'editProducto';
+        document.getElementById('cod').value = p.Codigo;
+        document.getElementById('desc').value = p.Descripcion;
+        
+        const catValue = p.Categoria || p.Categoría || p.categoria || p.categoría || 'General';
+        const cateSelect = document.getElementById('cate');
+        
+        let optionExists = false;
+        for(let i=0; i < cateSelect.options.length; i++) {
+            if(cateSelect.options[i].value === catValue) { optionExists = true; break; }
+        }
+        if(!optionExists && catValue !== '---' && catValue !== '') {
+            cateSelect.innerHTML += `<option value="${catValue}">${catValue}</option>`;
+        }
+        
+        cateSelect.value = catValue;
+        
+        actualizarLabelStock();
+        
+        document.getElementById('stock').value = p.Stock;
+        document.getElementById('precio').value = parseFloat(p.Precio).toFixed(2);
+        
+        document.getElementById('modalTitle').innerText = 'Editar Artículo';
+        new bootstrap.Modal(document.getElementById('modalAgregar')).show();
+    }
+
+    function prepararEdicionCliente(index) {
+        const c = clientesCache[index];
+        document.getElementById('cliente_action').value = 'editCliente';
+        document.getElementById('cli_nombre').value = c.Nombre;
+        document.getElementById('cli_doc').value = c.Documento;
+        document.getElementById('cli_tel').value = c.Telefono;
+        document.getElementById('cli_dir').value = c.Direccion;
+        document.getElementById('modalClienteTitle').innerText = 'Editar Cliente';
+        new bootstrap.Modal(document.getElementById('modalCliente')).show();
+    }
+
+    document.getElementById('formProducto').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnGuardarProducto');
+        btn.disabled = true; btn.innerText = 'Guardando...';
+        
+        const data = {
+            action: document.getElementById('form_action').value,
+            codigo: document.getElementById('cod').value,
+            descripcion: document.getElementById('desc').value,
+            categoria: document.getElementById('cate').value,
+            stock: document.getElementById('stock').value,
+            precio: document.getElementById('precio').value
+        };
+
+        try {
+            await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) });
+            alert("Operación exitosa");
+            bootstrap.Modal.getInstance(document.getElementById('modalAgregar')).hide();
+            cargarProductos();
+        } catch (err) { alert("Error al guardar"); } finally { btn.disabled = false; btn.innerText = 'Guardar Cambios'; }
+    });
+
+    // ====== NUEVA FUNCIÓN PARA EL BUSCADOR DE INVENTARIO ======
+    function filtrarInventario() {
+        const input = document.getElementById('buscadorInventario').value.toLowerCase();
+        const filas = document.querySelectorAll('#tablaProductos tbody tr');
+        
+        filas.forEach(fila => {
+            // Ignoramos la fila de "Cargando..."
+            if(fila.children.length < 3) return;
+            
+            const codigo = fila.children[1].textContent.toLowerCase();
+            const descripcion = fila.children[2].textContent.toLowerCase();
+            
+            if (codigo.includes(input) || descripcion.includes(input)) {
+                fila.style.display = '';
+            } else {
+                fila.style.display = 'none';
+            }
+        });
+    }
+    // ==========================================================
+
+    function filtrarBuscadorVentas() {
+        const input = document.getElementById('buscadorProductos').value.toLowerCase();
+        const filas = document.querySelectorAll('#tablaVentaProductos tbody tr');
+        
+        filas.forEach(fila => {
+            const descripcion = fila.children[2].textContent.toLowerCase();
+            if (descripcion.includes(input)) {
+                fila.style.display = '';
+            } else {
+                fila.style.display = 'none';
+            }
+        });
+    }
+
+    async function cargarVentasCredito() {
+        const tbody = document.querySelector('#tablaVentasCredito tbody');
+        const labelTotal = document.getElementById('total-pendiente-credito');
+        if (!tbody) return; 
+        
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Cargando cuentas por cobrar...</td></tr>';
+        
+        try {
+            const res = await fetch(`${API_URL}?action=getVentas&_=${new Date().getTime()}`);
+            const ventas = await res.json();
+            
+            const creditos = ventas.filter(v => {
+                const metodo = (v["Metodo Pago"] || v["Método Pago"] || "").toString().toLowerCase();
+                return metodo.includes("credito") || metodo.includes("crédito");
+            });
+            
+            window.listaCreditos = creditos; 
+            
+            let sumaPendiente = 0;
+            tbody.innerHTML = '';
+            
+            if (creditos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No hay ventas a crédito pendientes.</td></tr>';
+                labelTotal.innerText = 'Total Pendiente: $0.00';
+                return;
+            }
+
+            creditos.forEach((v, i) => {
+                const monto = parseFloat(v.Total) || 0;
+                const estadoActual = (v.Estado || 'Pendiente').toLowerCase();
+                const estaPagado = estadoActual === 'pagado';
+                
+                if (!estaPagado) {
+                    sumaPendiente += monto;
+                }
+
+                const badgeHTML = estaPagado 
+                    ? '<span class="badge bg-success rounded-pill px-3 estado-badge">Pagado</span>'
+                    : '<span class="badge bg-warning text-dark rounded-pill px-3 estado-badge">Pendiente</span>';
+
+                const buttonHTML = estaPagado
+                    ? `<button class="btn btn-sm btn-light rounded-pill px-3 btn-cobrar" disabled><i class="fa fa-check"></i> Cobrado</button>`
+                    : `<button class="btn btn-sm btn-dark rounded-pill px-3 btn-cobrar" onclick="marcarComoPagado('${v.ID}', ${monto}, this)"><i class="fa fa-money-bill-wave"></i> Cobrar</button>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="d-none">${i+1}</td>
+                        <td>
+                            <a href="javascript:void(0)" onclick="abrirModalDetalle(${i})" class="badge bg-light text-dark border text-decoration-none px-3 rounded-pill" title="Ver Detalle">
+                                <i class="fa fa-search"></i> ${v.ID || '---'}
+                            </a>
+                        </td>
+                        <td class="fw-bold">${v.Cliente || '---'}</td>
+                        <td class="fw-bold text-danger">$${monto.toFixed(2)}</td>
+                        <td class="text-muted small">${v.Fecha || '---'}</td>
+                        <td>${badgeHTML}</td>
+                        <td>${buttonHTML}</td>
+                    </tr>`;
+            });
+            
+            labelTotal.innerText = `Total Pendiente: $${sumaPendiente.toFixed(2)}`;
+            
+        } catch (e) { 
+            console.error("Error:", e);
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Error al cargar datos.</td></tr>'; 
+        }
+    }
+
+    async function marcarComoPagado(id, monto, btnElement) {
+        if (!confirm(`¿Confirmar el cobro de la factura ${id} por $${monto}?`)) return;
+
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<i class="fa fa-check"></i> Cobrado';
+        btnElement.classList.replace('btn-dark', 'btn-light');
+
+        const fila = btnElement.closest('tr'); 
+        const badge = fila.querySelector('.estado-badge');
+        if (badge) {
+            badge.className = 'badge bg-success rounded-pill px-3 estado-badge';
+            badge.innerText = 'Pagado';
+        }
+
+        const labelTotal = document.getElementById('total-pendiente-credito');
+        let textoTotal = labelTotal.innerText;
+        let totalActual = parseFloat(textoTotal.replace(/[^\d.-]/g, '')) || 0;
+        
+        let nuevoTotal = Math.max(0, totalActual - monto); 
+        labelTotal.innerText = `Total Pendiente: $${nuevoTotal.toFixed(2)}`;
+
+        try {
+            await fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors', 
+                body: JSON.stringify({ action: 'cobrarVenta', id: id })
+            });
+
+            alert("¡Cobro registrado con éxito!");
+            cargarDashboard();
+
+        } catch (error) {
+            alert("Error al procesar el pago en el servidor.");
+            
+            btnElement.disabled = false;
+            btnElement.innerHTML = '<i class="fa fa-money-bill-wave"></i> Cobrar';
+            btnElement.classList.replace('btn-light', 'btn-dark');
+            if (badge) {
+                badge.className = 'badge bg-warning text-dark rounded-pill px-3 estado-badge';
+                badge.innerText = 'Pendiente';
+            }
+            labelTotal.innerText = `Total Pendiente: $${totalActual.toFixed(2)}`;
+        }
+    }
+
+    function abrirModalDetalle(index) {
+        const v = window.listaCreditos[index];
+        if (!v) return;
+
+        document.getElementById('detFacturaID').innerText = v.ID;
+        document.getElementById('detFacturaCliente').innerText = v.Cliente;
+        document.getElementById('detFacturaFecha').innerText = v.Fecha;
+        document.getElementById('detFacturaTotal').innerText = '$' + (parseFloat(v.Total) || 0).toFixed(2);
+        
+        document.getElementById('detFacturaProductos').innerText = v.Detalle || "No hay productos registrados";
+        
+        const myModal = new bootstrap.Modal(document.getElementById('modalDetalleFactura'));
+        myModal.show();
+    }
+
+    window.onload = () => { 
+        cargarTasaDiaria();
+        cargarProductos(); 
+        cargarClientes(); 
+        cargarDashboard(); 
+        cargarCategorias(); 
+        cargarHistorialVentas(); 
+    };
+
+    async function cargarCategorias() {
+        const tbody = document.querySelector('#tablaCategorias tbody');
+        const selectCate = document.getElementById('cate'); 
+        
+        if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4">Cargando categorías...</td></tr>';
+        
+        try {
+            const res = await fetch(`${API_URL}?action=getCategorias&t=${new Date().getTime()}`);
+            const categorias = await res.json();
+            
+            if (tbody) tbody.innerHTML = '';
+            if (selectCate) selectCate.innerHTML = '<option value="General">General</option>';
+            
+            let listaValida = [];
+            if (Array.isArray(categorias)) {
+                listaValida = categorias.filter(c => {
+                    let n = typeof c === 'object' ? (c.Nombre || c.Categoria || c.Categoría || c.nombre || c.categoria) : c;
+                    if (Array.isArray(c)) n = c[0];
+                    return n && n.toString().trim() !== '' && n !== 'Nombre' && n !== 'Categoría' && n !== 'Categoria';
+                });
+            } else if (categorias && Array.isArray(categorias.data)) {
+                listaValida = categorias.data;
+            }
+
+            if (listaValida.length === 0 && tbody) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-muted">No hay categorías registradas.</td></tr>';
+                if (document.getElementById('contadorCategorias')) {
+                    document.getElementById('contadorCategorias').innerText = 0;
+                }
+                return;
+            }
+
+            listaValida.forEach((c, i) => {
+                let nombreCat = "Sin Nombre";
+                if (typeof c === 'object') {
+                    nombreCat = c.Nombre || c.Categoria || c.Categoría || c.nombre || c.categoria || c.categoría || "Sin Nombre";
+                } else if (Array.isArray(c)) {
+                    nombreCat = c[0];
+                } else if (typeof c === 'string') {
+                    nombreCat = c;
+                }
+                
+                const safeCatName = nombreCat.replace(/'/g, "\\'");
+
+                if (tbody) {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="ps-4 d-none">${i+1}</td>
+                            <td class="fw-bold">${nombreCat}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="eliminarCategoriaBackend('${safeCatName}')" title="Eliminar Categoría">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                }
+                
+                if (selectCate && nombreCat !== "General") {
+                    let optionExists = Array.from(selectCate.options).some(opt => opt.value === nombreCat);
+                    if (!optionExists) {
+                        selectCate.innerHTML += `<option value="${nombreCat}">${nombreCat}</option>`;
+                    }
+                }
+            });
+
+            const contadorCategorias = document.getElementById('contadorCategorias');
+            if (contadorCategorias) {
+                contadorCategorias.innerText = listaValida.length;
+            }
+            
+        } catch (error) {
+            console.error("Error cargando categorías:", error);
+            if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger">Error de conexión.</td></tr>';
+        }
+    }
+
+    document.getElementById('formCategoria')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button');
+        const nombre = document.getElementById('cat_nombre').value;
+        
+        btn.disabled = true; 
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Guardando...';
+        
+        try {
+            await fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({ action: 'addCategoria', nombre: nombre })
+            });
+            
+            alert("Categoría creada con éxito.");
+            document.getElementById('formCategoria').reset();
+            bootstrap.Modal.getInstance(document.getElementById('modalCategoria')).hide();
+            
+            cargarCategorias();
+            
+        } catch (error) {
+            alert("Error al guardar la categoría.");
+        } finally {
+            btn.disabled = false; 
+            btn.innerHTML = '<i class="fa fa-save me-2"></i> Guardar Categoría';
+        }
+    });
+
+    async function eliminarCategoriaBackend(nombreCategoria) {
+        if (confirm(`¿Estás seguro de que deseas eliminar la categoría "${nombreCategoria}"?`)) {
+            const enUso = productosCache.some(p => {
+                const cat = p.Categoria || p.Categoría || p.categoria || p.categoría || "";
+                return cat.toLowerCase() === nombreCategoria.toLowerCase();
+            });
+            
+            if (enUso) {
+                alert(`No se puede eliminar la categoría "${nombreCategoria}" porque hay productos en tu inventario que la están utilizando. Cámbiales la categoría primero.`);
+                return; 
+            }
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ action: 'deleteCategoria', nombre: nombreCategoria })
+                });
+                
+                alert("Petición para eliminar la categoría enviada con éxito.");
+                cargarCategorias(); 
+                
+            } catch (error) {
+                alert("Error al intentar comunicarse con el servidor para eliminar la categoría.");
+            }
+        }
+    }
+
+    // ====== FUNCIÓN MODIFICADA PARA REPORTES DIARIOS ======
+    async function cargarReportes() {
+        const contenedor = document.getElementById('contenedor-reportes');
+        if (!contenedor) return;
+
+        // Validar fecha para filtro
+        const inputFecha = document.getElementById('fechaReporteCaja');
+        if (inputFecha && !inputFecha.value) {
+            const hoy = new Date();
+            const offset = hoy.getTimezoneOffset() * 60000;
+            const fechaLocal = new Date(hoy.getTime() - offset).toISOString().split('T')[0];
+            inputFecha.value = fechaLocal;
+        }
+        const fechaSeleccionada = inputFecha ? inputFecha.value : null;
+
+        const tasaActual = parseFloat(localStorage.getItem('tasa_dia_valor')) || 1;
+
+        contenedor.innerHTML = '<div class="col-12 text-center mt-5 text-muted"><i class="fa fa-spinner fa-spin fa-2x mb-3"></i><br><h5>Calculando y separando ingresos diarios...</h5></div>';
+
+        try {
+            const res = await fetch(`${API_URL}?action=getVentas&_=${new Date().getTime()}`);
+            const ventas = await res.json();
+
+            const totalesPorMetodo = {};
+            let totalGeneral = 0;
+            let ventasFiltradas = 0;
+
+            ventas.forEach(v => {
+                // Filtro por la fecha seleccionada
+                if (fechaSeleccionada && v.Fecha) {
+                    const [year, month, day] = fechaSeleccionada.split('-');
+                    const fStr = v.Fecha.toString().trim();
+                    let coincideFecha = false;
+                    
+                    if (fStr.startsWith(`${year}-${month}-${day}`)) {
+                        coincideFecha = true;
+                    } else {
+                        const fechaPart = fStr.split(' ')[0]; 
+                        const partes = fechaPart.split('/');
+                        if (partes.length === 3) {
+                            const d = partes[0].padStart(2, '0');
+                            const m = partes[1].padStart(2, '0');
+                            const y = partes[2];
+                            if (d === day && m === month && y === year) coincideFecha = true;
+                        }
+                    }
+                    if (!coincideFecha) return; // Si no es de hoy, salta al siguiente
+                }
+
+                ventasFiltradas++;
+                const metodoPago = v["Metodo Pago"] || v["Método Pago"] || v.Metodo || v.Tipo || "No Especificado"; 
+                const monto = parseFloat(v.Total) || 0;
+
+                if (totalesPorMetodo[metodoPago]) {
+                    totalesPorMetodo[metodoPago] += monto;
+                } else {
+                    totalesPorMetodo[metodoPago] = monto;
+                }
+                totalGeneral += monto;
+            });
+
+            contenedor.innerHTML = ''; 
+
+            if (ventasFiltradas === 0) {
+                contenedor.innerHTML = '<div class="col-12 text-center mt-4 text-muted"><i class="fa fa-box-open fa-2x mb-3"></i><br><h5>No hay ventas registradas para la fecha seleccionada.</h5></div>';
+                return;
+            }
+
+            for (const [metodo, total] of Object.entries(totalesPorMetodo)) {
+                
+                let bsHtml = '';
+                const mLower = metodo.toLowerCase();
+                if (mLower.includes('bolivares') || mLower.includes('bolívares') || mLower.includes('pago movil') || mLower.includes('pago móvil') || mLower.includes('punto de venta')) {
+                    const totalBs = total * tasaActual;
+                    bsHtml = `<p class="mb-0 mt-2 text-primary fw-bold" style="font-size: 1.1rem;">Bs. ${totalBs.toFixed(2)}</p>`;
+                }
+
+                contenedor.innerHTML += `
+                    <div class="col-12 col-md-4">
+                        <div class="card-app p-4 border-start border-4 border-success shadow-sm h-100">
+                            <p class="text-muted fw-bold mb-1 text-uppercase"><i class="fa fa-wallet me-2"></i>${metodo}</p>
+                            <h2 class="fw-bold mb-0">$${total.toFixed(2)}</h2>
+                            ${bsHtml}
+                        </div>
+                    </div>`;
+            }
+
+            contenedor.innerHTML += `
+                <div class="col-12 mt-4">
+                    <div class="card-app p-4 text-center" style="background-color: var(--app-dark); color: white; border-radius: var(--radius-card);">
+                        <p class="text-muted mb-1 fw-bold">TOTAL INGRESOS DEL DÍA</p>
+                        <h1 class="fw-bold text-success mb-0" style="font-size: 3rem;">$${totalGeneral.toFixed(2)}</h1>
+                    </div>
+                </div>`;
+
+        } catch (error) {
+            console.error("Error al cargar reportes:", error);
+            contenedor.innerHTML = '<div class="col-12"><div class="alert alert-danger rounded-4">Error al cargar los datos. Verifica la conexión.</div></div>';
+        }
+    }
+    // ======================================================
+
+    let chartVentas = null; 
+
+    function generarGraficaMasVendidos(ventas) {
+        let conteoProductos = {};
+        
+        ventas.forEach(v => {
+            if (!v.Detalle) return;
+            
+            let coincidencias = [...v.Detalle.matchAll(/([\d.]+)([xX]|Kg|g)\s+([^,]+)/g)];
+            
+            coincidencias.forEach(match => {
+                let cantidad = parseFloat(match[1]); 
+                let unidad = match[2];
+                let nombre = match[3].trim(); 
+                
+                if (unidad === 'g') {
+                    cantidad = cantidad / 1000; 
+                }
+
+                if (conteoProductos[nombre]) {
+                    conteoProductos[nombre] += cantidad;
+                } else {
+                    conteoProductos[nombre] = cantidad;
+                }
+            });
+        });
+
+        let productosOrdenados = Object.keys(conteoProductos)
+            .map(nombre => ({ nombre, cantidad: conteoProductos[nombre] }))
+            .sort((a, b) => b.cantidad - a.cantidad)
+            .slice(0, 10); 
+
+        let labels = productosOrdenados.map(p => p.nombre);
+        let data = productosOrdenados.map(p => p.cantidad);
+
+        const ctx = document.getElementById('graficaProductosVendidos').getContext('2d');
+        
+        if (chartVentas) {
+            chartVentas.destroy(); 
+        }
+
+        chartVentas = new Chart(ctx, {
+            type: 'bar', 
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Unidades / Kg Vendidos',
+                    data: data,
+                    backgroundColor: 'rgba(89, 209, 86, 0.6)', 
+                    borderColor: 'rgba(89, 209, 86, 1)',
+                    borderWidth: 2,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: { display: false } 
+                }
+            }
+        });
+    }
+
+</script>
+
+</body>
+</html>
