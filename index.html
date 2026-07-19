@@ -27,27 +27,7 @@
             overflow-x: hidden; 
         }
 
-        /* ----- PANTALLA DE LOGIN ----- */
-        #loginOverlay {
-            position: fixed; 
-            top: 0; left: 0; 
-            width: 100vw; height: 100vh;
-            background-color: var(--app-gray); 
-            z-index: 9999;
-            display: flex; 
-            align-items: center; 
-            justify-content: center;
-        }
-        .login-card {
-            width: 100%; max-width: 400px;
-            background: #fff; 
-            padding: 40px;
-            border-radius: var(--radius-card);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-            border: 1px solid #eaeaea;
-        }
         .d-none-role { display: none !important; }
-        /* ----------------------------- */
         
         .wrapper { display: flex; height: 100vh; }
         
@@ -262,28 +242,6 @@
 </head>
 <body>
 
-<div id="loginOverlay">
-    <div class="login-card text-center">
-        <div class="mb-2"></div>
-        <div class="d-flex justify-content-center align-items-center mb-4 text-dark fs-3 fw-bold">
-            <img src="https://github.com/inventariovic-lang/venta/blob/main/STK.gif?raw=true" alt="Logo animado" class="login-gif" style="width: 50%; height: 50%;">
-        </div>
-        <h5 class="fw-bold mb-4 text-muted">Acceso al Sistema</h5>
-        <form id="formLogin" onsubmit="procesarLogin(event)">
-            <div class="mb-3">
-                <input type="text" id="loginUser" class="form-control bg-light border-0 p-3 rounded-pill" placeholder="Usuario" autocomplete="off" required>
-            </div>
-            <div class="mb-4">
-                <input type="password" id="loginPass" class="form-control bg-light border-0 p-3 rounded-pill" placeholder="Contraseña" required>
-            </div>
-            <button type="submit" class="btn-app-yellow w-100 fs-5 mb-4 py-2">Ingresar</button>
-        </form>
-        <div class="text-muted small text-start bg-light p-3 rounded-4">
-            <p class="mb-1"><i class="fa fa-info-circle me-1"></i><strong>Acceso Valido requerido</strong></p>
-        </div>
-    </div>
-</div>
-
 <div class="wrapper">
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
 
@@ -334,10 +292,8 @@
                 <div class="bg-light rounded-circle p-2 me-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
                     <i class="fa fa-user text-dark"></i>
                 </div>
-                <span id="nombreUsuarioActivo">Admin</span>
-                <button class="btn btn-sm btn-outline-danger ms-3 rounded-pill px-3" onclick="cerrarSesion()" title="Cerrar Sesión">
-                    <i class="fa fa-sign-out-alt"></i> Salir
-                </button>
+                <span id="nombreUsuarioActivo">Administrador</span>
+                <input type="hidden" id="vendedorActual" value="Administrador">
             </div>
         </header>
 
@@ -517,7 +473,7 @@
                         <form id="formCrearVenta">
                             <div class="input-group mb-3">
                                 <span class="input-group-text bg-light border-0"><i class="fa fa-user"></i></span>
-                                <input type="text" id="vendedorActual" class="form-control border-0 bg-light" value="Administrador" readonly>
+                                <input type="text" id="vendedorActualInput" class="form-control border-0 bg-light" value="Administrador" readonly>
                             </div>
                             
                             <div class="input-group mb-3">
@@ -1020,54 +976,6 @@
     });
     /* ---------------------------------- */
 
-    /* ----- SISTEMA DE USUARIOS ----- */
-    const usuariosBD = {
-        'admin': { clave: 'v1ct18', rol: 'admin', nombre: 'Administrador' },
-        'ventas': { clave: 'ventas', rol: 'ventas', nombre: 'Vendedor' }
-    };
-
-    function procesarLogin(e) {
-        e.preventDefault();
-        const user = document.getElementById('loginUser').value.toLowerCase().trim();
-        const pass = document.getElementById('loginPass').value;
-        
-        if (usuariosBD[user] && usuariosBD[user].clave === pass) {
-            iniciarSesion(usuariosBD[user]);
-        } else {
-            alert("Usuario o contraseña incorrectos.");
-        }
-    }
-
-    function iniciarSesion(usuario) {
-        document.getElementById('loginOverlay').style.display = 'none';
-        document.getElementById('nombreUsuarioActivo').innerText = usuario.nombre;
-        document.getElementById('vendedorActual').value = usuario.nombre;
-
-        const hoy = new Date().toISOString().split('T')[0];
-        const fechaGuardada = localStorage.getItem('tasa_dia_fecha');
-        if (fechaGuardada !== hoy) {
-            solicitarTasaDelDia();
-        } else {
-            const valorGuardado = localStorage.getItem('tasa_dia_valor');
-            if(valorGuardado) document.getElementById('tasaDia').value = valorGuardado;
-        }
-
-        if (usuario.rol === 'ventas') {
-            document.querySelectorAll('.admin-only').forEach(el => el.classList.add('d-none-role'));
-            switchView('ventas_lista', document.getElementById('nav-ventas-lista'));
-        } else {
-            document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('d-none-role'));
-            switchView('inicio', document.getElementById('nav-inicio'));
-        }
-    }
-
-    function cerrarSesion() {
-        document.getElementById('loginOverlay').style.display = 'flex';
-        document.getElementById('formLogin').reset();
-        document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
-    }
-    /* ------------------------------- */
-
     function toggleMenu() { document.getElementById('sidebar').classList.toggle('show'); }
 
     function switchView(viewId, element) {
@@ -1399,10 +1307,8 @@
     let item = carrito.find(i => i.codigo === cod);
     
     if (item) {
-        // Se suma la cantidad directamente sin validar contra stockMax
         item.cantidad += cantidadAAgregar;
     } else {
-        // Se agrega el producto directamente sin validar contra stockMax
         carrito.push({ 
             codigo: cod, 
             descripcion: desc, 
@@ -1596,13 +1502,11 @@
         } catch (err) { alert("Error al guardar"); } finally { btn.disabled = false; btn.innerText = 'Guardar Cambios'; }
     });
 
-    // ====== NUEVA FUNCIÓN PARA EL BUSCADOR DE INVENTARIO ======
     function filtrarInventario() {
         const input = document.getElementById('buscadorInventario').value.toLowerCase();
         const filas = document.querySelectorAll('#tablaProductos tbody tr');
         
         filas.forEach(fila => {
-            // Ignoramos la fila de "Cargando..."
             if(fila.children.length < 3) return;
             
             const codigo = fila.children[1].textContent.toLowerCase();
@@ -1615,7 +1519,6 @@
             }
         });
     }
-    // ==========================================================
 
     function filtrarBuscadorVentas() {
         const input = document.getElementById('buscadorProductos').value.toLowerCase();
@@ -1761,6 +1664,19 @@
 
     window.onload = () => { 
         cargarTasaDiaria();
+        
+        const hoy = new Date().toISOString().split('T')[0];
+        const fechaGuardada = localStorage.getItem('tasa_dia_fecha');
+        if (fechaGuardada !== hoy) {
+            solicitarTasaDelDia();
+        } else {
+            const valorGuardado = localStorage.getItem('tasa_dia_valor');
+            if(valorGuardado) document.getElementById('tasaDia').value = valorGuardado;
+        }
+
+        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('d-none-role'));
+        switchView('inicio', document.getElementById('nav-inicio'));
+
         cargarProductos(); 
         cargarClientes(); 
         cargarDashboard(); 
@@ -1776,20 +1692,20 @@
         
         try {
             const res = await fetch(`${API_URL}?action=getCategorias&t=${new Date().getTime()}`);
-            const categorias = await res.json();
+            const categories = await res.json();
             
             if (tbody) tbody.innerHTML = '';
             if (selectCate) selectCate.innerHTML = '<option value="General">General</option>';
             
             let listaValida = [];
-            if (Array.isArray(categorias)) {
-                listaValida = categorias.filter(c => {
+            if (Array.isArray(categories)) {
+                listaValida = categories.filter(c => {
                     let n = typeof c === 'object' ? (c.Nombre || c.Categoria || c.Categoría || c.nombre || c.categoria) : c;
                     if (Array.isArray(c)) n = c[0];
                     return n && n.toString().trim() !== '' && n !== 'Nombre' && n !== 'Categoría' && n !== 'Categoria';
                 });
-            } else if (categorias && Array.isArray(categorias.data)) {
-                listaValida = categorias.data;
+            } else if (categories && Array.isArray(categories.data)) {
+                listaValida = categories.data;
             }
 
             if (listaValida.length === 0 && tbody) {
@@ -1901,12 +1817,10 @@
         }
     }
 
-    // ====== FUNCIÓN MODIFICADA PARA REPORTES DIARIOS ======
     async function cargarReportes() {
         const contenedor = document.getElementById('contenedor-reportes');
         if (!contenedor) return;
 
-        // Validar fecha para filtro
         const inputFecha = document.getElementById('fechaReporteCaja');
         if (inputFecha && !inputFecha.value) {
             const hoy = new Date();
@@ -1929,7 +1843,6 @@
             let ventasFiltradas = 0;
 
             ventas.forEach(v => {
-                // Filtro por la fecha seleccionada
                 if (fechaSeleccionada && v.Fecha) {
                     const [year, month, day] = fechaSeleccionada.split('-');
                     const fStr = v.Fecha.toString().trim();
@@ -1947,7 +1860,7 @@
                             if (d === day && m === month && y === year) coincideFecha = true;
                         }
                     }
-                    if (!coincideFecha) return; // Si no es de hoy, salta al siguiente
+                    if (!coincideFecha) return; 
                 }
 
                 ventasFiltradas++;
@@ -2001,7 +1914,6 @@
             contenedor.innerHTML = '<div class="col-12"><div class="alert alert-danger rounded-4">Error al cargar los datos. Verifica la conexión.</div></div>';
         }
     }
-    // ======================================================
 
     let chartVentas = null; 
 
